@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VikkFlow AI</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter,system-ui}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b0b0b;color:#fff}
+
+/* LOGIN */
+#login{
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  animation:fade .8s
+}
+#login img{width:96px;margin-bottom:20px}
+#login h1{font-size:28px;margin-bottom:6px}
+#login p{opacity:.6;margin-bottom:26px}
+
+.login-btn{
+  display:flex;gap:12px;align-items:center;
+  padding:14px 22px;
+  border-radius:14px;
+  background:#fff;color:#000;
+  font-weight:600;
+  cursor:pointer;
+  transition:.25s
+}
+.login-btn:hover{transform:scale(1.05)}
+
+/* APP */
+#app{display:none;height:100%;flex-direction:column}
+
+#welcome{
+  padding:20px;
+  font-size:20px;
+  background:linear-gradient(90deg,#2563eb,#22c55e);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:slide .6s
+}
+
+#editor{
+  flex:1;
+  margin:20px;
+  border-radius:18px;
+  background:#111;
+  padding:16px;
+  font-family:monospace;
+  color:#22c55e;
+  outline:none;
+  border:1px solid #222;
+  resize:none;
+}
+
+/* AI */
+#ai{
+  margin:0 20px 20px;
+  background:#141414;
+  border-radius:18px;
+  padding:16px;
+}
+
+.typing{display:flex;gap:6px;margin-top:6px}
+.dot{
+  width:6px;height:6px;
+  background:#aaa;border-radius:50%;
+  animation:blink 1.4s infinite both
+}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+
+/* ANIM */
+@keyframes blink{0%{opacity:.2}20%{opacity:1}100%{opacity:.2}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes slide{from{transform:translateY(-12px);opacity:0}to{opacity:1}}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <img src="assets/logo1.jpg">
+  <h1>VikkFlow AI</h1>
+  <p>AI Coding Workspace</p>
+
+  <div class="login-btn" onclick="loginGoogle()">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="22">
+    Login dengan Google
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div id="welcome"></div>
+
+  <textarea id="editor"
+  placeholder="// Tulis kode kamu di sini..."></textarea>
+
+  <div id="ai">
+    <b>AI Helper</b>
+    <div id="aiText">Siap membantu koding kamu.</div>
+    <div class="typing" id="typing" style="display:none">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* ================= FIREBASE FRONTEND ================= */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup }
+from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC522IyrljLPh78yYAbonBHyd95ZL5owl8",
+  authDomain: "vikkflow-ai.firebaseapp.com",
+  projectId: "vikkflow-ai",
+  storageBucket: "vikkflow-ai.firebasestorage.app",
+  messagingSenderId: "722506310555",
+  appId: "1:722506310555:web:7270ce565d29f1e994f73e",
+  measurementId: "G-3MZE9RWHE9"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const provider = new GoogleAuthProvider();
+
+/* ================= LOGIN ================= */
+window.loginGoogle = async () => {
+  const result = await signInWithPopup(auth, provider);
+  document.getElementById("login").style.display="none";
+  document.getElementById("app").style.display="flex";
+  document.getElementById("welcome").innerHTML =
+    `👋 Selamat datang, <b>${result.user.displayName}</b>`;
+};
+
+/* ================= AI BACKEND ================= */
+const AI_ENDPOINT =
+"https://us-central1-vikkflow-ai.cloudfunctions.net/ai";
+
+const editor = document.getElementById("editor");
+const typing = document.getElementById("typing");
+const aiText = document.getElementById("aiText");
+
+async function askAI(code){
+  typing.style.display="flex";
+  aiText.innerText="AI menganalisis kode...";
+
+  const res = await fetch(AI_ENDPOINT,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({prompt:code})
+  });
+
+  const data = await res.json();
+  typing.style.display="none";
+  aiText.innerText=data.reply;
+}
+
+editor.addEventListener("input",()=>{
+  clearTimeout(window.aiTimer);
+  window.aiTimer=setTimeout(()=>{
+    askAI(editor.value);
+  },1000);
+});
+</script>
+
+</body>
+</html>
